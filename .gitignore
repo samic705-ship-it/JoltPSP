@@ -1,0 +1,7 @@
+*.o
+*.elf
+*.prx
+*.PBP
+*.SFO
+*.jar
+release/

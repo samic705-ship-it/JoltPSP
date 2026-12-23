@@ -1,0 +1,38 @@
+name: Build JoltPSP
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Compile with PSPSDK
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/project" \
+            -w /project \
+            pspdev/pspdev:latest \
+            make
+
+      - name: Package application
+        run: |
+          test -s EBOOT.PBP
+          mkdir -p release/PSP/GAME/JoltPSP
+          cp EBOOT.PBP release/PSP/GAME/JoltPSP/
+          cp -r games saves config release/PSP/GAME/JoltPSP/
+
+      - name: Upload compiled application
+        uses: actions/upload-artifact@v4
+        with:
+          name: JoltPSP-v0.1
+          path: release/
+          if-no-files-found: error
