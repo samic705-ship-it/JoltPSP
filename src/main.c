@@ -1,3 +1,4 @@
+#include "classloader.h"
 #include "jar.h"
 #include <pspkernel.h>
 #include <pspdebug.h>
@@ -103,7 +104,7 @@ static void drawMenu(void)
 
     PRINT("==================================================\n");
     PRINT("                  J O L T P S P                   \n");
-    PRINT("             Java ME Project v0.2                 \n");
+    PRINT("             Java ME Project v0.3                 \n");
     PRINT("==================================================\n");
 
     pspDebugScreenSetTextColor(0xFFFFFFFF);
@@ -152,7 +153,7 @@ static void drawMenu(void)
     PRINT(" D-Pad: Navigate\n\n");
 
     pspDebugScreenSetTextColor(0xFF00CCFF);
-    PRINT(" JAR Engine v0.2 - Runtime pending\n");
+    PRINT(" Class Loader v0.3 - Runtime pending\n");
 }
 
 
@@ -161,12 +162,15 @@ static const char *displayValue(const char *value)
     return value[0] ? value : "Unknown";
 }
 
+
 static void gameDetails(void)
 {
     if (gameCount == 0)
         return;
 
     static JarInfo info;
+    static JavaClassInfo cls;
+
     char path[512];
 
     snprintf(path, sizeof(path),
@@ -175,61 +179,96 @@ static void gameDetails(void)
     pspDebugScreenClear();
     pspDebugScreenSetTextColor(0xFF55FF55);
 
-    PRINT("\n Inspecting Java archive...\n");
+    PRINT("\n Loading Java game...\n");
 
-    int result = jarInspect(path, &info);
+    int jarResult = jarInspect(path, &info);
+    int classResult = -11;
+
+    if (jarResult == 0)
+    {
+        classResult = inspectClass(
+            path, info.mainClass, &cls
+        );
+    }
 
     pspDebugScreenClear();
 
     pspDebugScreenSetTextColor(0xFF55FF55);
 
     PRINT("==================================================\n");
-    PRINT("             JOLTPSP v0.2 - JAR ENGINE\n");
+    PRINT("          JOLTPSP v0.3 - CLASS LOADER\n");
     PRINT("==================================================\n\n");
 
     pspDebugScreenSetTextColor(0xFFFFFFFF);
 
-    PRINT(" File: %.48s\n\n", games[selected]);
-
-    if (result == 0)
+    if (jarResult == 0)
     {
         PRINT(" Name:      %.45s\n", displayValue(info.name));
         PRINT(" Vendor:    %.45s\n", displayValue(info.vendor));
         PRINT(" Version:   %.45s\n", displayValue(info.version));
         PRINT(" Profile:   %.45s\n", displayValue(info.profile));
-        PRINT(" Config:    %.45s\n\n", displayValue(info.config));
+        PRINT(" Config:    %.45s\n", displayValue(info.config));
 
-        PRINT(" Main MIDlet class:\n");
-        PRINT(" %.55s\n\n", displayValue(info.mainClass));
+        PRINT("\n Main class: %.45s\n",
+              displayValue(info.mainClass));
 
         PRINT(" Archive entries: %u\n", info.entries);
-        PRINT(" Manifest size:   %u bytes\n",
-              info.manifestSize);
 
-        pspDebugScreenSetTextColor(0xFF55FF55);
-
-        PRINT("\n Manifest: Loaded successfully\n");
-        PRINT(" Manifest CRC: Verified\n");
-
-        if (!info.mainClass[0])
+        if (classResult == 0)
         {
+            pspDebugScreenSetTextColor(0xFF55FF55);
+
+            PRINT("\n CLASS LOADED SUCCESSFULLY\n");
+
+            pspDebugScreenSetTextColor(0xFFFFFFFF);
+
+            PRINT(" Class version: %u.%u\n",
+                  cls.major, cls.minor);
+
+            PRINT(" Class size: %u bytes\n", cls.size);
+
+            PRINT(" Constant pool count: %u\n",
+                  cls.constants);
+
+            PRINT(" Class CRC: Verified\n");
+
             pspDebugScreenSetTextColor(0xFF00CCFF);
-            PRINT(" Warning: MIDlet-1 not identified.\n");
+
+            PRINT("\n Main class API references:\n");
+
+            PRINT(" MIDP: %s    M3G: %s\n",
+                  cls.hasMIDP ? "Yes" : "-",
+                  cls.hasM3G ? "Yes" : "-");
+
+            PRINT(" Mascot: %s  Nokia: %s  Media: %s\n",
+                  cls.hasMascot ? "Yes" : "-",
+                  cls.hasNokia ? "Yes" : "-",
+                  cls.hasMedia ? "Yes" : "-");
+        }
+        else
+        {
+            pspDebugScreenSetTextColor(0xFF5555FF);
+
+            PRINT("\n CLASS ERROR: %s\n",
+                  classError(classResult));
         }
     }
     else
     {
         pspDebugScreenSetTextColor(0xFF5555FF);
 
-        PRINT(" ERROR: %s\n", jarError(result));
-        PRINT(" Error code: %d\n", result);
+        PRINT(" JAR ERROR: %s\n", jarError(jarResult));
     }
 
     pspDebugScreenSetTextColor(0xFFAAAAAA);
 
     PRINT("\n--------------------------------------------------\n");
-    PRINT(" Java execution not implemented yet.\n");
-    PRINT(" Circle: Return to library\n");
+    PRINT(" CPU: %d MHz   Free: %u KB\n",
+          performance_cpu(),
+          (unsigned int)
+          (sceKernelTotalFreeMemSize() / 1024));
+
+    PRINT(" Runtime pending | Circle: Return\n");
 
     SceCtrlData pad;
 

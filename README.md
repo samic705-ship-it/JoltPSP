@@ -3,7 +3,7 @@
 An experimental Java ME emulator project for
 the PlayStation Portable.
 
-## Version 0.2
+## Version 0.3
 
 - Native PSP application
 - Java game library browser
@@ -39,3 +39,15 @@ Circle: Exit or return
 - Manifest CRC verification
 
 Java bytecode execution is not implemented yet.
+
+## Java Class Loader v0.3
+
+- Main MIDlet class extraction
+- Java class header inspection
+- Constant pool parsing
+- Main-class API reference detection
+- Class CRC verification
+- Bounded archive extraction
+
+This is not yet a JVM.
+Java bytecode execution is pending.
