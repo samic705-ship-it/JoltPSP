@@ -1,3 +1,4 @@
+#include "jar.h"
 #include <pspkernel.h>
 #include <pspdebug.h>
 #include <pspdisplay.h>
@@ -102,7 +103,7 @@ static void drawMenu(void)
 
     PRINT("==================================================\n");
     PRINT("                  J O L T P S P                   \n");
-    PRINT("             Java ME Project v0.1                 \n");
+    PRINT("             Java ME Project v0.2                 \n");
     PRINT("==================================================\n");
 
     pspDebugScreenSetTextColor(0xFFFFFFFF);
@@ -151,7 +152,13 @@ static void drawMenu(void)
     PRINT(" D-Pad: Navigate\n\n");
 
     pspDebugScreenSetTextColor(0xFF00CCFF);
-    PRINT(" Development build - Java runtime pending\n");
+    PRINT(" JAR Engine v0.2 - Runtime pending\n");
+}
+
+
+static const char *displayValue(const char *value)
+{
+    return value[0] ? value : "Unknown";
 }
 
 static void gameDetails(void)
@@ -159,55 +166,70 @@ static void gameDetails(void)
     if (gameCount == 0)
         return;
 
+    static JarInfo info;
     char path[512];
 
     snprintf(path, sizeof(path),
              "%s/%s", GAME_DIR, games[selected]);
 
-    SceIoStat stat;
-    memset(&stat, 0, sizeof(stat));
-
     pspDebugScreenClear();
     pspDebugScreenSetTextColor(0xFF55FF55);
 
-    PRINT(" JoltPSP - Game information\n\n");
+    PRINT("\n Inspecting Java archive...\n");
+
+    int result = jarInspect(path, &info);
+
+    pspDebugScreenClear();
+
+    pspDebugScreenSetTextColor(0xFF55FF55);
+
+    PRINT("==================================================\n");
+    PRINT("             JOLTPSP v0.2 - JAR ENGINE\n");
+    PRINT("==================================================\n\n");
 
     pspDebugScreenSetTextColor(0xFFFFFFFF);
 
-    PRINT(" File: %.48s\n", games[selected]);
+    PRINT(" File: %.48s\n\n", games[selected]);
 
-    if (sceIoGetstat(path, &stat) >= 0)
+    if (result == 0)
     {
-        PRINT(" Size: %u KB\n",
-              (unsigned int)(stat.st_size / 1024));
-    }
+        PRINT(" Name:      %.45s\n", displayValue(info.name));
+        PRINT(" Vendor:    %.45s\n", displayValue(info.vendor));
+        PRINT(" Version:   %.45s\n", displayValue(info.version));
+        PRINT(" Profile:   %.45s\n", displayValue(info.profile));
+        PRINT(" Config:    %.45s\n\n", displayValue(info.config));
 
-    SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
+        PRINT(" Main MIDlet class:\n");
+        PRINT(" %.55s\n\n", displayValue(info.mainClass));
 
-    if (fd >= 0)
-    {
-        unsigned char magic[4];
+        PRINT(" Archive entries: %u\n", info.entries);
+        PRINT(" Manifest size:   %u bytes\n",
+              info.manifestSize);
 
-        if (sceIoRead(fd, magic, 4) == 4)
+        pspDebugScreenSetTextColor(0xFF55FF55);
+
+        PRINT("\n Manifest: Loaded successfully\n");
+        PRINT(" Manifest CRC: Verified\n");
+
+        if (!info.mainClass[0])
         {
-            if (magic[0] == 'P' &&
-                magic[1] == 'K' &&
-                magic[2] == 3 &&
-                magic[3] == 4)
-            {
-                PRINT(" ZIP/JAR signature detected.\n");
-            }
-            else
-            {
-                PRINT(" Unrecognized archive signature.\n");
-            }
+            pspDebugScreenSetTextColor(0xFF00CCFF);
+            PRINT(" Warning: MIDlet-1 not identified.\n");
         }
+    }
+    else
+    {
+        pspDebugScreenSetTextColor(0xFF5555FF);
 
-        sceIoClose(fd);
+        PRINT(" ERROR: %s\n", jarError(result));
+        PRINT(" Error code: %d\n", result);
     }
 
-    PRINT("\n Java runtime not integrated yet.\n");
-    PRINT("\n Press Circle to return.");
+    pspDebugScreenSetTextColor(0xFFAAAAAA);
+
+    PRINT("\n--------------------------------------------------\n");
+    PRINT(" Java execution not implemented yet.\n");
+    PRINT(" Circle: Return to library\n");
 
     SceCtrlData pad;
 

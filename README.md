@@ -3,7 +3,7 @@
 An experimental Java ME emulator project for
 the PlayStation Portable.
 
-## Version 0.1
+## Version 0.2
 
 - Native PSP application
 - Java game library browser
@@ -29,3 +29,13 @@ Cross: Game information
 Square: Toggle CPU frequency
 Triangle: Rescan games
 Circle: Exit or return
+
+## JAR Engine v0.2
+
+- Manifest extraction
+- Stored and DEFLATE compression
+- MIDlet identification
+- Game metadata
+- Manifest CRC verification
+
+Java bytecode execution is not implemented yet.
